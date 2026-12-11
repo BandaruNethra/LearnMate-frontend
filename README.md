@@ -29,4 +29,4 @@ Open [Python for Beginners](http://localhost:3000/courses/python-beginners). The
 
 ## AI and account setup
 
-The [backend repository](https://github.com/BandaruNethra/LearnMate-backend) contains the Python service. Chat uses `NEXT_PUBLIC_API_URL` and defaults to port 8000 on localhost. The backend needs a server-side `GROQ_API_KEY`. The login page currently uses a fixed hosted API URL, so changing the chat URL alone will not connect login to a local backend. Saved chat history is still in progress.
+Set `NEXT_PUBLIC_API_URL` to the same backend for login and chat before building the frontend. Local development defaults to `http://localhost:8000`. The [backend](https://github.com/BandaruNethra/LearnMate-backend) needs server-side `GROQ_API_KEY` and `LEARNMATE_JWT_SECRET` values. Sign in, send a question, and refresh the chat page to reload your conversation. Signing in with a second account opens its own history.

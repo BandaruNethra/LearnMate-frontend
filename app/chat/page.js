@@ -7,36 +7,37 @@ export default function AIChat() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [error, setError] = useState("");
   const scrollRef = useRef(null);
 
   useEffect(() => {
-    const userId = localStorage.getItem('learnmate_user_id');
-    
-    // Guard: Prevent calling backend if userId is missing or the string "null"
-    if (!userId || userId === "null") {
-      console.warn("System: No valid User ID found. Auth required.");
+    const token = localStorage.getItem('token');
+    if (!token || !localStorage.getItem('learnmate_user_id')) {
       setAuthError(true);
-      return; 
+      setHistoryLoading(false);
+      return;
     }
-
-    setAuthError(false);
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/chat/history/${userId}`)
-      .then(res => {
-        if (!res.ok) throw new Error("Backend validation failed");
-        return res.json();
-      })
-      .then(data => {
-        // Ultimate safety check: Ensure data is an array before setting state
-        if (Array.isArray(data)) {
-          setMessages(data);
-        } else {
-          setMessages([]);
+    const controller = new AbortController();
+    async function loadHistory() {
+      try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/chat/history`, {
+          headers: { Authorization: `Bearer ${token}` }, signal: controller.signal
+        });
+        if (res.status === 401) {
+          setAuthError(true);
+          return;
         }
-      })
-      .catch(err => {
-        console.error("History fetch failed:", err);
-        setMessages([]);
-      });
+        if (!res.ok) throw new Error();
+        setMessages(await res.json());
+      } catch {
+        if (!controller.signal.aborted) setError("Could not load chat history. Refresh to try again.");
+      } finally {
+        if (!controller.signal.aborted) setHistoryLoading(false);
+      }
+    }
+    loadHistory();
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -47,55 +48,26 @@ export default function AIChat() {
     e.preventDefault();
     const userId = localStorage.getItem('learnmate_user_id');
 
-    // Validation Guard
-    if (!input.trim() || loading) return;
-    if (!userId || userId === "null") {
-      alert("Session expired. Please log in again to chat with the AI.");
-      return;
-    }
-
-    const userMsg = { role: 'user', content: input };
-    setMessages(prev => [...prev, userMsg]);
-    const currentInput = input;
-    setInput("");
+    if (!input.trim() || loading || historyLoading || authError) return;
+    const message = input.trim();
+    setError("");
     setLoading(true);
-
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-        user_id: userId,
-        message: currentInput
-    })
-});
-
-      if (!res.ok) throw new Error("Server rejected request");
-
-      const data = await res.json();
-      
-      // LOG THE DATA: Check your browser console (F12) to see this!
-      console.log("Backend Response:", data);
-
-      // FLEXIBLE KEY CHECK: Tries 'reply', then 'response', then 'message'
-      const aiText = data.reply || data.response || data.message;
-
-      if (aiText) {
-        setMessages(prev => [...prev, { role: 'assistant', content: aiText }]);
-      } else {
-        // If data exists but the key is wrong
-        console.warn("AI responded but the JSON key didn't match 'reply' or 'response'");
-        setMessages(prev => [...prev, { 
-          role: 'assistant', 
-          content: "I received your message, but I couldn't format the response correctly. Check backend keys." 
-        }]);
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` },
+        body: JSON.stringify({ user_id: Number(userId), message })
+      });
+      if (res.status === 401) {
+        setAuthError(true);
+        return;
       }
-    } catch (err) {
-      console.error("Fetch Error:", err);
-      setMessages(prev => [...prev, { 
-        role: 'assistant', 
-        content: "Connection to AI Server failed. Please check your backend." 
-      }]);
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setMessages(prev => [...prev, { role: 'user', content: message }, { role: 'assistant', content: data.response }]);
+      setInput("");
+    } catch {
+      setError("The tutor did not confirm your message. Refresh to check your history before retrying.");
     } finally {
       setLoading(false);
     }
@@ -115,6 +87,7 @@ export default function AIChat() {
 
       {/* CHAT MESSAGES AREA */}
       <div className="flex-1 overflow-y-auto p-4 md:p-10 space-y-6">
+        {error && <p role="alert" className="text-center text-amber-700">{error}</p>}
         {authError && (
           <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-700 max-w-2xl mx-auto">
             <AlertCircle size={20} />
@@ -152,7 +125,7 @@ export default function AIChat() {
             rows="1"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            disabled={authError}
+            disabled={authError || loading || historyLoading}
             placeholder={authError ? "Log in to chat..." : "Ask your AI tutor anything..."}
             className="w-full p-4 pr-16 bg-slate-100 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none resize-none disabled:opacity-50 disabled:cursor-not-allowed"
             onKeyDown={(e) => { 
@@ -164,7 +137,7 @@ export default function AIChat() {
           />
           <button 
             type="submit" 
-            disabled={loading || authError || !input.trim()}
+            disabled={historyLoading || loading || authError || !input.trim()}
             className="absolute right-3 top-2.5 bg-blue-600 p-2 rounded-xl text-white hover:bg-blue-700 transition-all disabled:opacity-30 disabled:grayscale"
           >
             <Send size={20} />
