@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# LearnMate AI
 
-## Getting Started
+Students often switch between course notes, practice exercises, and a separate chat tool when they get stuck. I’m building LearnMate to bring those activities into one study app.
 
-First, run the development server:
+## Follow a learner through the app
+
+1. Open **Courses**, choose **Python for Beginners**, and select **Enroll Now**.
+2. Open a lesson and move through the modules. Finishing the last lesson marks the course complete and opens its lab. Enrollment and completion are stored in the current browser.
+3. The chat screen sends a signed-in learner’s question to a companion FastAPI service. The service looks up the learner’s interests and passes them with the question to Groq.
+
+## Explore my work
+
+- [Course page](app/courses/%5Bid%5D/page.js) — navigation across lessons and modules, enrollment, and the handoff to the lab.
+- [Course storage](hooks/useCourseStorage.js) — per-course enrollment and completion flags.
+- [Chat interface](app/chat/page.js) and [API handler](https://github.com/BandaruNethra/LearnMate-backend/blob/main/main.py) — the request and response on each side of the tutor flow.
+
+## Try a course locally
+
+Install Node.js 20.9 or newer and npm. From a terminal run
 
 ```bash
+git clone https://github.com/BandaruNethra/LearnMate-frontend.git
+cd LearnMate-frontend
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [Python for Beginners](http://localhost:3000/courses/python-beginners). The course content ships with the frontend. Enroll, refresh the page, and check that the course stays enrolled in the same browser.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## AI and account setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The [backend repository](https://github.com/BandaruNethra/LearnMate-backend) contains the Python service. Chat uses `NEXT_PUBLIC_API_URL` and defaults to port 8000 on localhost. The backend needs a server-side `GROQ_API_KEY`. The login page currently uses a fixed hosted API URL, so changing the chat URL alone will not connect login to a local backend. Saved chat history is still in progress.
