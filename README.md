@@ -2,6 +2,10 @@
 
 Students often switch between course notes, practice exercises, and a separate chat tool when they get stuck. I’m building LearnMate to bring those activities into one study app.
 
+![Enrolling in Python for Beginners, opening the next lesson, and refreshing](docs/course-enrollment.gif)
+
+The clip shows enrollment surviving a refresh in the same browser.
+
 ## Follow a learner through the app
 
 1. Open **Courses**, choose **Python for Beginners**, and select **Enroll Now**.
